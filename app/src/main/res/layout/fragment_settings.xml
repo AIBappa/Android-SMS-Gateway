@@ -1,106 +1,101 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:fillViewport="true">
 
-    <!-- Main Settings Menu -->
-    <LinearLayout
-        android:id="@+id/layoutMainSettings"
+    <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:orientation="vertical"
-        android:padding="20dp"
-        android:gravity="center_horizontal">
+        android:layout_height="wrap_content">
 
-        <Button
-            android:id="@+id/btnMenuPushUssd"
-            android:layout_width="match_parent"
-            android:layout_height="80dp"
-            android:text="Push &amp; USSD Messaging"
-            android:textSize="16sp"
-            android:layout_marginBottom="15dp"
-            android:backgroundTint="#2196F3"/>
-
-        <Button
-            android:id="@+id/btnMenuSmsWebhook"
-            android:layout_width="match_parent"
-            android:layout_height="80dp"
-            android:text="SMS Webhook"
-            android:textSize="16sp"
-            android:layout_marginBottom="15dp"
-            android:backgroundTint="#4CAF50"/>
-
-        <Button
-            android:id="@+id/btnMenuUnifiedLog"
-            android:layout_width="match_parent"
-            android:layout_height="80dp"
-            android:text="Unified Log"
-            android:textSize="16sp"
-            android:layout_marginBottom="15dp"
-            android:backgroundTint="#FF9800"/>
-
-        <Button
-            android:id="@+id/btnMenuSystem"
-            android:layout_width="match_parent"
-            android:layout_height="80dp"
-            android:text="System Settings"
-            android:textSize="16sp"
-            android:layout_marginBottom="15dp"
-            android:backgroundTint="#607D8B"/>
-    </LinearLayout>
-
-    <!-- Sub Menu Container -->
-    <LinearLayout
-        android:id="@+id/layoutSubMenu"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:orientation="vertical"
-        android:background="#FFFFFF"
-        android:visibility="gone"
-        android:clickable="true"
-        android:focusable="true">
-
-        <!-- Header with Back Button -->
+        <!-- Main Settings List -->
         <LinearLayout
+            android:id="@+id/layoutMainSettings"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:padding="10dp"
-            android:background="#EEEEEE"
-            android:gravity="center_vertical">
-            
-            <TextView
-                android:id="@+id/tvSubMenuTitle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Settings"
-                android:textSize="18sp"
-                android:textStyle="bold"
-                android:paddingStart="10dp"/>
+            android:orientation="vertical"
+            android:padding="16dp">
 
-            <ImageButton
-                android:id="@+id/btnCloseSubMenu"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:src="@android:drawable/ic_menu_close_clear_cancel"
-                android:background="?attr/selectableItemBackground"/>
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Settings"
+                android:textSize="22sp"
+                android:textStyle="bold"
+                android:paddingBottom="16dp" />
+
+            <Button
+                android:id="@+id/btnMenuPrefixes"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Allowed Prefixes" />
+
+            <Button
+                android:id="@+id/btnMenuAutoDelete"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Auto-Delete" />
+
+            <Button
+                android:id="@+id/btnMenuD1Backup"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="D1 Backup" />
+
+            <Button
+                android:id="@+id/btnMenuLiveLog"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Live Log &amp; R2" />
+
+            <Button
+                android:id="@+id/btnMenuSystem"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="System" />
+
         </LinearLayout>
 
-        <ScrollView
+        <!-- Sub Menu Container -->
+        <LinearLayout
+            android:id="@+id/layoutSubMenu"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:padding="15dp">
-            
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:paddingBottom="12dp">
+
+                <Button
+                    android:id="@+id/btnCloseSubMenu"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="← Back" />
+
+                <TextView
+                    android:id="@+id/tvSubMenuTitle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:paddingStart="12dp"
+                    android:text=""
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
             <LinearLayout
                 android:id="@+id/containerSubMenuContent"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical">
-                <!-- Content will be added dynamically or visible/gone -->
-            </LinearLayout>
-        </ScrollView>
+                android:orientation="vertical" />
 
-    </LinearLayout>
+        </LinearLayout>
 
-</FrameLayout>
+    </FrameLayout>
+</ScrollView>

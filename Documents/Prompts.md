@@ -7,7 +7,7 @@ Prompt 2 (Yet to be given)
 The receiver_URL POST shall be encoded with AES-GCM. It shall be possible to set the shared secret key via settings.
 
 Prompt 3 (Yet to be given)
-I want another backup_URL in addition to the existing menu_set_url(I will also call this receiver_URL). The current filters for allowed country code(s), allowed prefix(s) and allowed length(s) will not be applicable for this backup URL. It should send all SMSes that were received to backup URL. Create a new backupsendservice.java for this in the layanan folder.
+I want another backup_URL in addition to the existing menu_set_url(I will also call this receiver_URL). The current filters for allowed country code(s), allowed prefix(s) and allowed length(s) will not be applicable for this backup URL. It should send all SMSes that were received to backup URL. Create a new backupsendservice.java for this in the core folder.
 
 Updates to prompt 2 + 3 + 6 (logging)
 Role: Systems Architect
@@ -43,7 +43,7 @@ Send this Base64 string in a JSON field named "payload".
 
 
 Stream B (Backup): No filters. Send raw, unencrypted JSON to the backup_URL.
-Implement BackupSendService.java in the layanan folder.
+Implement BackupSendService.java in the core folder.
 It must handle standard JSON POSTs to local 192.168.x.x addresses.
 Manifest must allow android:usesCleartextTraffic="true" or include a Network Security Config for the local IP range
 
@@ -118,7 +118,7 @@ New Security Requirement: The POST payload for this path must be encrypted using
 
 Settings: Add a field to set/save a "Shared Secret Key" for this encryption.
 
-Path B (Backup URL): Create a new BackupSendService.java in the layanan folder.
+Path B (Backup URL): Create a new BackupSendService.java in the core folder.
 
 Logic: This path ignores all filters. Every received SMS must be sent to this URL.
 

@@ -1,7 +1,7 @@
 # Android SMS Gateway
 
 Recreated from the original [anjlab/android-sms-gateway](https://github.com/anjlab/android-sms-gateway).  
-Forked and enhanced from [ibnux/Android-SMS-Gateway](https://github.com/ibnux/Android-SMS-Gateway).  
+Forked and enhanced from [vlifecycle/Android-SMS-Gateway](https://github.com/vlifecycle/Android-SMS-Gateway).  
 Turn an Android device into an SMS/USSD gateway.
 
 ## How it works
@@ -70,7 +70,7 @@ When building you may see ObjectBox generated code errors — run a build once s
 
 ## MQTT Version
 
-An alternate MQTT-based implementation exists: https://github.com/ibnux/Android-SMS-Gateway-MQTT/
+An alternate MQTT-based implementation exists: https://github.com/vlifecycle/Android-SMS-Gateway-MQTT/
 
 ## Troubleshooting
 

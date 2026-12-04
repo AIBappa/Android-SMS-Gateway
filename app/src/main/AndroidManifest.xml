@@ -11,7 +11,6 @@
     <uses-permission android:name="android.permission.READ_SMS" />
     <uses-permission android:name="android.permission.RECEIVE_SMS" />
     <uses-permission android:name="android.permission.RECEIVE_MMS" />
-    <uses-permission android:name="android.permission.CALL_PHONE" />
     <uses-permission android:name="android.permission.READ_PHONE_NUMBERS" />
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
@@ -25,19 +24,9 @@
         android:supportsRtl="true"
         android:theme="@style/AppTheme"
         android:usesCleartextTraffic="true">
-        <service
-            android:name=".layanan.UssdService"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data android:name="android.accessibilityservice"
-                android:resource="@xml/ussd_service" />
-        </service>
 
         <receiver
-            android:name=".layanan.BootReceiver"
+            android:name=".core.BootReceiver"
             android:label="Push Receiver"
             android:permission="android.permission.RECEIVE_BOOT_COMPLETED"
             android:exported="true">
@@ -46,16 +35,16 @@
             </intent-filter>
         </receiver>
 
-        <receiver android:name=".layanan.HeartbeatReceiver" />
+        <receiver android:name=".core.HeartbeatReceiver" />
 
         <service
-            android:name=".layanan.BackgroundService"
+            android:name=".core.BackgroundService"
             android:enabled="true"
             android:exported="true" />
-        <service android:name=".layanan.PushService"
+        <service android:name=".core.PushService"
             android:exported="false" />
 
-        <service android:name=".layanan.HeadlessSmsSendService"
+        <service android:name=".core.HeadlessSmsSendService"
             android:permission="android.permission.SEND_RESPOND_VIA_MESSAGE"
             android:exported="true" >
             <intent-filter>
@@ -68,7 +57,7 @@
             </intent-filter>
         </service>
 
-        <receiver android:name=".layanan.MmsReceiver"
+        <receiver android:name=".core.MmsReceiver"
             android:permission="android.permission.BROADCAST_WAP_PUSH"
             android:exported="true">
             <intent-filter>
@@ -77,7 +66,7 @@
             </intent-filter>
         </receiver>
 
-        <receiver android:name=".layanan.SmsListener"
+        <receiver android:name=".core.SmsListener"
             android:permission="android.permission.BROADCAST_SMS"
             android:exported="true">
             <intent-filter android:priority="1000">
@@ -99,11 +88,6 @@
             </intent-filter>
         </activity>
 
-        <activity
-            android:name=".SettingsActivity"
-            android:label="Settings"
-            android:parentActivityName=".MainActivity"/>
-
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -114,15 +98,6 @@
                 android:resource="@xml/provider_paths" />
         </provider>
 
-        <service
-            android:name=".layanan.BackupSendService"
-            android:exported="false" />
-
-        <service
-            android:name=".layanan.WebSocketService"
-            android:exported="false" />
-
-            
         <activity
             android:name=".MainActivity"
             android:launchMode="singleInstance"
@@ -130,10 +105,8 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <action android:name="android.intent.action.VIEW" />
-
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
     </application>
-
 </manifest>
