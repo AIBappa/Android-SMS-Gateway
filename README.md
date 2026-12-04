@@ -38,4 +38,4 @@ Four configuration menus:
 
 ## License
 
-Apache License 2.0 — see the `LICENSE` file included with the project.
+Apache License 2.0 — see the `LICENSE` file included with the project
