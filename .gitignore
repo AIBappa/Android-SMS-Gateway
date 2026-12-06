@@ -1,5 +1,6 @@
 *.iml
 .gradle
+.gradle-user
 local.properties
 .idea/caches
 .idea/libraries
@@ -18,3 +19,4 @@ app/google-services.json
 app/release/
 *.apk
 code_snapshots/*.*
+*.log

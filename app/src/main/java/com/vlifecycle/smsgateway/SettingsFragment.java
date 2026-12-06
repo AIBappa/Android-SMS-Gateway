@@ -10,6 +10,8 @@ import android.os.Bundle;
 import android.os.PowerManager;
 import android.provider.Settings;
 import android.text.InputType;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -29,9 +31,7 @@ import androidx.fragment.app.Fragment;
 import com.vlifecycle.smsgateway.Utils.Fungsi;
 import com.vlifecycle.smsgateway.Utils.GatewayLogger;
 import com.vlifecycle.smsgateway.data.ActionLog;
-import com.vlifecycle.smsgateway.data.ActionLog_;
 import com.vlifecycle.smsgateway.data.PrefixRule;
-import com.vlifecycle.smsgateway.data.PrefixRule_;
 import com.vlifecycle.smsgateway.core.AutoDeleteWorker;
 import com.vlifecycle.smsgateway.core.R2ExportWorker;
 
@@ -277,57 +277,85 @@ public class SettingsFragment extends Fragment {
     private void setupAutoDeleteMenu() {
         Context ctx = requireContext();
 
+        // ---- Current saved state (used for dirty-detection) ----
+        final boolean savedEnabled = sp.getBoolean("auto_delete_enabled", false);
+        final String savedCap = String.valueOf(sp.getInt("auto_delete_message_cap", 10000));
+        final String savedInterval = String.valueOf(sp.getInt("auto_delete_interval_hours", 24));
+        final String savedStartTime = sp.getString("auto_delete_starting_time", "02:00");
+
+        // ---- Toggle ----
         Switch swEnabled = new Switch(ctx);
         swEnabled.setText("Enable auto-delete");
-        swEnabled.setChecked(sp.getBoolean("auto_delete_enabled", false));
-        swEnabled.setOnCheckedChangeListener((v, b) -> {
-            sp.edit().putBoolean("auto_delete_enabled", b).apply();
-            AutoDeleteWorker.schedule(ctx);
-        });
+        swEnabled.setChecked(savedEnabled);
         containerSubMenuContent.addView(swEnabled);
 
-        addEditableField("Keep at most (messages)", "auto_delete_message_cap", "10000");
-        addEditableField("Run every (hours, 1–168)", "auto_delete_interval_hours", "24");
+        // ---- Draft fields ----
+        EditText etCap = addDraftField(containerSubMenuContent,
+                "Keep at most (messages)", "10000", savedCap);
+        EditText etInterval = addDraftField(containerSubMenuContent,
+                "Run every (hours, 1–168)", "24", savedInterval);
 
-        // Starting time picker
+        // ---- Start time picker ----
+        final String[] startTime = { savedStartTime };
         LinearLayout timeRow = new LinearLayout(ctx);
         timeRow.setOrientation(LinearLayout.HORIZONTAL);
         timeRow.setPadding(0, 10, 0, 10);
         TextView timeLabel = new TextView(ctx);
-        timeLabel.setText("Starting at: " + sp.getString("auto_delete_starting_time", "02:00"));
+        timeLabel.setText("Starting at: " + (startTime[0].isEmpty() ? "Not set" : startTime[0]));
         timeLabel.setPadding(0, 0, 12, 0);
         Button btnPickTime = new Button(ctx);
         btnPickTime.setText("Pick time");
-        btnPickTime.setOnClickListener(v -> showTimePicker(ctx));
         timeRow.addView(timeLabel);
         timeRow.addView(btnPickTime);
         containerSubMenuContent.addView(timeRow);
 
-        // Save changes and reschedule
+        // ---- Single save button ----
         Button btnSave = new Button(ctx);
         btnSave.setText("Save & Reschedule");
+        btnSave.setEnabled(false);
+        containerSubMenuContent.addView(btnSave);
+
+        final Runnable updateSaveState = () -> {
+            boolean enabled = swEnabled.isChecked();
+            boolean fieldsFilled = !etCap.getText().toString().trim().isEmpty()
+                    && !etInterval.getText().toString().trim().isEmpty()
+                    && !startTime[0].trim().isEmpty();
+            boolean dirty = enabled != savedEnabled
+                    || !etCap.getText().toString().equals(savedCap)
+                    || !etInterval.getText().toString().equals(savedInterval)
+                    || !startTime[0].equals(savedStartTime);
+            btnSave.setEnabled(enabled && fieldsFilled && dirty);
+        };
+
+        btnPickTime.setOnClickListener(v -> showTimePicker(ctx, startTime, timeLabel, updateSaveState));
+        watchForChanges(etCap, updateSaveState);
+        watchForChanges(etInterval, updateSaveState);
+        swEnabled.setOnCheckedChangeListener((v, b) -> updateSaveState.run());
+        updateSaveState.run();
+
         btnSave.setOnClickListener(v -> {
+            int cap = parseInput(etCap, 100, 100000);
+            int interval = parseInput(etInterval, 1, 168);
             sp.edit()
-                    .putInt("auto_delete_message_cap", parseOrDefault(
-                            sp.getInt("auto_delete_message_cap", 10000), 100, 100000))
-                    .putInt("auto_delete_interval_hours", parseOrDefault(
-                            sp.getInt("auto_delete_interval_hours", 24), 1, 168))
+                    .putBoolean("auto_delete_enabled", true)
+                    .putInt("auto_delete_message_cap", cap)
+                    .putInt("auto_delete_interval_hours", interval)
+                    .putString("auto_delete_starting_time", startTime[0])
                     .apply();
             AutoDeleteWorker.schedule(ctx);
             Toast.makeText(ctx, "Saved & rescheduled", Toast.LENGTH_SHORT).show();
             containerSubMenuContent.removeAllViews();
             setupAutoDeleteMenu();
         });
-        containerSubMenuContent.addView(btnSave);
 
-        // Preview
+        // ---- Preview ----
         TextView preview = new TextView(ctx);
         preview.setText(buildSchedulePreview());
         preview.setPadding(0, 16, 0, 16);
         preview.setTextSize(13);
         containerSubMenuContent.addView(preview);
 
-        // Status
+        // ---- Status ----
         TextView status = new TextView(ctx);
         long last = sp.getLong("auto_delete_last_run_at", 0);
         int lastCount = sp.getInt("auto_delete_last_run_count", 0);
@@ -349,8 +377,9 @@ public class SettingsFragment extends Fragment {
         containerSubMenuContent.addView(btnNow);
     }
 
-    private void showTimePicker(Context ctx) {
-        String current = sp.getString("auto_delete_starting_time", "02:00");
+    private void showTimePicker(Context ctx, String[] selectedTime, TextView timeLabel,
+                                Runnable onChanged) {
+        String current = selectedTime[0].isEmpty() ? "02:00" : selectedTime[0];
         int h = 2, m = 0;
         try {
             String[] p = current.split(":");
@@ -360,9 +389,9 @@ public class SettingsFragment extends Fragment {
 
         new TimePickerDialog(ctx, (view, hour, minute) -> {
             String s = String.format(Locale.US, "%02d:%02d", hour, minute);
-            sp.edit().putString("auto_delete_starting_time", s).apply();
-            containerSubMenuContent.removeAllViews();
-            setupAutoDeleteMenu();
+            selectedTime[0] = s;
+            timeLabel.setText("Starting at: " + s);
+            onChanged.run();
         }, h, m, true).show();
     }
 
@@ -409,16 +438,61 @@ public class SettingsFragment extends Fragment {
     private void setupD1BackupMenu() {
         Context ctx = requireContext();
 
+        // ---- Current saved state ----
+        final boolean savedEnabled = sp.getBoolean("d1_backup_enabled", false);
+        final String savedUrl = sp.getString("d1_backup_url", "");
+        final String savedSecret = sp.getString("d1_backup_secret", "");
+        final String savedTimeout = String.valueOf(sp.getInt("d1_backup_timeout", 15));
+
+        // ---- Toggle ----
         Switch sw = new Switch(ctx);
         sw.setText("Enable D1 backup (every SMS)");
-        sw.setChecked(sp.getBoolean("d1_backup_enabled", false));
-        sw.setOnCheckedChangeListener((v, b) ->
-                sp.edit().putBoolean("d1_backup_enabled", b).apply());
+        sw.setChecked(savedEnabled);
         containerSubMenuContent.addView(sw);
 
-        addEditableField("D1 Worker URL", "d1_backup_url", "https://");
-        addEditableField("Secret (X-Secret header)", "d1_backup_secret", "");
-        addEditableField("Timeout (seconds)", "d1_backup_timeout", "15");
+        // ---- Draft fields ----
+        EditText etUrl = addDraftField(containerSubMenuContent,
+                "D1 Worker URL", "https://", savedUrl);
+        EditText etSecret = addDraftField(containerSubMenuContent,
+                "Secret (X-Secret header)", "", savedSecret);
+        EditText etTimeout = addDraftField(containerSubMenuContent,
+                "Timeout (seconds)", "15", savedTimeout);
+
+        // ---- Single save button ----
+        Button btnSave = new Button(ctx);
+        btnSave.setText("Save D1 Backup Settings");
+        btnSave.setEnabled(false);
+        containerSubMenuContent.addView(btnSave);
+
+        final Runnable updateSaveState = () -> {
+            boolean enabled = sw.isChecked();
+            boolean fieldsFilled = !etUrl.getText().toString().trim().isEmpty()
+                    && !etSecret.getText().toString().trim().isEmpty()
+                    && !etTimeout.getText().toString().trim().isEmpty();
+            boolean dirty = enabled != savedEnabled
+                    || !etUrl.getText().toString().equals(savedUrl)
+                    || !etSecret.getText().toString().equals(savedSecret)
+                    || !etTimeout.getText().toString().equals(savedTimeout);
+            btnSave.setEnabled(enabled && fieldsFilled && dirty);
+        };
+
+        watchForChanges(etUrl, updateSaveState);
+        watchForChanges(etSecret, updateSaveState);
+        watchForChanges(etTimeout, updateSaveState);
+        sw.setOnCheckedChangeListener((v, b) -> updateSaveState.run());
+        updateSaveState.run();
+
+        btnSave.setOnClickListener(v -> {
+            sp.edit()
+                    .putBoolean("d1_backup_enabled", true)
+                    .putString("d1_backup_url", etUrl.getText().toString().trim())
+                    .putString("d1_backup_secret", etSecret.getText().toString().trim())
+                    .putInt("d1_backup_timeout", parseInput(etTimeout, 1, 300))
+                    .apply();
+            Toast.makeText(ctx, "D1 backup settings saved", Toast.LENGTH_SHORT).show();
+            containerSubMenuContent.removeAllViews();
+            setupD1BackupMenu();
+        });
 
         TextView note = new TextView(ctx);
         note.setText("Every incoming SMS is sent to this URL, regardless of filters or prefix matches. " +
@@ -440,7 +514,6 @@ public class SettingsFragment extends Fragment {
             return;
         }
         String secret = sp.getString("d1_backup_secret", "");
-        final String[] result = {"Testing…"};
         Toast.makeText(ctx, "Test sent — see live log for result", Toast.LENGTH_SHORT).show();
         try {
             org.json.JSONObject json = new org.json.JSONObject();
@@ -460,6 +533,7 @@ public class SettingsFragment extends Fragment {
     private void setupLiveLogMenu() {
         Context ctx = requireContext();
 
+        // ---- Live log section (independent save) ----
         addEditableField("Live log max entries", "live_stream_max", "100");
 
         Switch swSuccess = new Switch(ctx);
@@ -469,21 +543,27 @@ public class SettingsFragment extends Fragment {
                 sp.edit().putBoolean("log_post_success", b).apply());
         containerSubMenuContent.addView(swSuccess);
 
+        // ---- R2 section ----
         LinearLayout r2Section = createSection(ctx, "R2 Export");
+
+        final boolean savedEnabled = sp.getBoolean("r2_export_enabled", false);
+        final String savedUrl = sp.getString("r2_export_url", "");
+        final String savedSecret = sp.getString("r2_export_secret", "");
+        final String savedInterval = String.valueOf(sp.getInt("r2_export_interval_hours", 1));
 
         Switch swR2 = new Switch(ctx);
         swR2.setText("Enable R2 export");
-        swR2.setChecked(sp.getBoolean("r2_export_enabled", false));
-        swR2.setOnCheckedChangeListener((v, b) -> {
-            sp.edit().putBoolean("r2_export_enabled", b).apply();
-            R2ExportWorker.schedule(ctx);
-        });
+        swR2.setChecked(savedEnabled);
         r2Section.addView(swR2);
 
-        addEditableFieldToLayout(r2Section, "R2 Worker URL", "r2_export_url", "https://");
-        addEditableFieldToLayout(r2Section, "Secret (X-Secret header)", "r2_export_secret", "");
-        addEditableFieldToLayout(r2Section, "Export every (hours)", "r2_export_interval_hours", "1");
+        EditText etUrl = addDraftField(r2Section,
+                "R2 Worker URL", "https://", savedUrl);
+        EditText etSecret = addDraftField(r2Section,
+                "Secret (X-Secret header)", "", savedSecret);
+        EditText etInterval = addDraftField(r2Section,
+                "Export every (hours)", "1", savedInterval);
 
+        // ---- Status ----
         TextView status = new TextView(ctx);
         long last = sp.getLong("r2_last_export_at", 0);
         int count = sp.getInt("r2_last_export_count", 0);
@@ -494,6 +574,7 @@ public class SettingsFragment extends Fragment {
         status.setPadding(0, 8, 0, 8);
         r2Section.addView(status);
 
+        // ---- Export Now (independent action) ----
         Button btnExportNow = new Button(ctx);
         btnExportNow.setText("Export Now");
         btnExportNow.setOnClickListener(v -> {
@@ -502,17 +583,42 @@ public class SettingsFragment extends Fragment {
         });
         r2Section.addView(btnExportNow);
 
+        // ---- Single save button ----
         Button btnSaveR2 = new Button(ctx);
         btnSaveR2.setText("Save & Reschedule R2");
+        btnSaveR2.setEnabled(false);
+        r2Section.addView(btnSaveR2);
+
+        final Runnable updateSaveState = () -> {
+            boolean enabled = swR2.isChecked();
+            boolean fieldsFilled = !etUrl.getText().toString().trim().isEmpty()
+                    && !etSecret.getText().toString().trim().isEmpty()
+                    && !etInterval.getText().toString().trim().isEmpty();
+            boolean dirty = enabled != savedEnabled
+                    || !etUrl.getText().toString().equals(savedUrl)
+                    || !etSecret.getText().toString().equals(savedSecret)
+                    || !etInterval.getText().toString().equals(savedInterval);
+            btnSaveR2.setEnabled(enabled && fieldsFilled && dirty);
+        };
+
+        watchForChanges(etUrl, updateSaveState);
+        watchForChanges(etSecret, updateSaveState);
+        watchForChanges(etInterval, updateSaveState);
+        swR2.setOnCheckedChangeListener((v, b) -> updateSaveState.run());
+        updateSaveState.run();
+
         btnSaveR2.setOnClickListener(v -> {
             sp.edit()
-                    .putInt("r2_export_interval_hours", parseOrDefault(
-                            sp.getInt("r2_export_interval_hours", 1), 1, 168))
+                    .putBoolean("r2_export_enabled", true)
+                    .putString("r2_export_url", etUrl.getText().toString().trim())
+                    .putString("r2_export_secret", etSecret.getText().toString().trim())
+                    .putInt("r2_export_interval_hours", parseInput(etInterval, 1, 168))
                     .apply();
             R2ExportWorker.schedule(ctx);
             Toast.makeText(ctx, "Saved & rescheduled", Toast.LENGTH_SHORT).show();
+            containerSubMenuContent.removeAllViews();
+            setupLiveLogMenu();
         });
-        r2Section.addView(btnSaveR2);
 
         containerSubMenuContent.addView(r2Section);
     }
@@ -670,10 +776,6 @@ public class SettingsFragment extends Fragment {
         addEditableField(containerSubMenuContent, label, prefKey, hint);
     }
 
-    private void addEditableFieldToLayout(LinearLayout parent, String label, String prefKey, String hint) {
-        addEditableField(parent, label, prefKey, hint);
-    }
-
     private void addEditableField(LinearLayout parent, String label, String prefKey, String hint) {
         Context ctx = requireContext();
         TextView tv = new TextView(ctx);
@@ -704,6 +806,40 @@ public class SettingsFragment extends Fragment {
             logAction("Updated " + label, val);
         });
         parent.addView(btnSave);
+    }
+
+    /** Adds a field whose value stays in the UI until its owning settings group is saved. */
+    private EditText addDraftField(LinearLayout parent, String label, String hint, String value) {
+        Context ctx = requireContext();
+        TextView tv = new TextView(ctx);
+        tv.setText(label);
+        tv.setTypeface(null, android.graphics.Typeface.BOLD);
+        tv.setPadding(0, 10, 0, 4);
+        parent.addView(tv);
+
+        EditText et = new EditText(ctx);
+        et.setHint(hint);
+        et.setText(value);
+        parent.addView(et);
+        return et;
+    }
+
+    private void watchForChanges(EditText field, Runnable onChanged) {
+        field.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                onChanged.run();
+            }
+            @Override public void afterTextChanged(Editable s) { }
+        });
+    }
+
+    private int parseInput(EditText field, int min, int max) {
+        try {
+            return parseOrDefault(Integer.parseInt(field.getText().toString().trim()), min, max);
+        } catch (NumberFormatException e) {
+            return min;
+        }
     }
 
     private LinearLayout createSection(Context ctx, String title) {
