@@ -151,7 +151,14 @@ public class SettingsFragment extends Fragment {
         // Prefix rules list
         LinearLayout rulesSection = createSection(ctx, "Prefix Rules");
         Box<PrefixRule> ruleBox = ObjectBox.get().boxFor(PrefixRule.class);
-        List<PrefixRule> rules = ruleBox.query().order(PrefixRule_.prefix).build().find();
+
+        // In-memory sort — avoids depending on the generated PrefixRule_ class
+        List<PrefixRule> rules = ruleBox.getAll();
+        rules.sort((a, b) -> {
+            String pa = a.prefix == null ? "" : a.prefix;
+            String pb = b.prefix == null ? "" : b.prefix;
+            return pa.compareTo(pb);
+        });
 
         if (rules.isEmpty()) {
             TextView empty = new TextView(ctx);
@@ -723,7 +730,13 @@ public class SettingsFragment extends Fragment {
     }
 
     private void showAuditLogDialog() {
-        List<ActionLog> logs = actionLogBox.query().orderDesc(ActionLog_.time).build().find(0, 100);
+        // In-memory sort — avoids depending on the generated ActionLog_ class
+        List<ActionLog> all = actionLogBox.getAll();
+        all.sort((a, b) -> Long.compare(b.time, a.time)); // newest first
+        List<ActionLog> logs = all.size() > 100
+                ? new ArrayList<>(all.subList(0, 100))
+                : all;
+
         StringBuilder sb = new StringBuilder();
         for (ActionLog log : logs) {
             sb.append("[").append(log.date).append("] ").append(log.action).append("\n");
