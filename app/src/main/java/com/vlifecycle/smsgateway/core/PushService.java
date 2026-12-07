@@ -19,20 +19,20 @@ import com.vlifecycle.smsgateway.Utils.SimUtil;
 import com.vlifecycle.smsgateway.data.LiveLogBuffer;
 import com.vlifecycle.smsgateway.data.LogLine;
 
-import java.util.ArrayList;
 import java.util.Calendar;
 
 /**
  * Background service that:
  *  - registers SMS sent/delivered broadcast receivers
- *  - forwards those statuses back to the legacy urlPost (if configured)
+ *  - retries failed sends via SimUtil
+ *  - logs send/delivery status to the local live log (RAM only)
  *  - provides the shared writeLog() helper used by SmsListener
  *
- * USSD support has been removed entirely.
+ * The app is receive-only: outgoing SMS are only those the user sends via the
+ * phone's normal SMS UI. Their statuses are logged locally but NOT POSTed
+ * anywhere — the legacy urlPost forwarding has been removed.
  */
 public class PushService extends Service {
-
-    private String TAG = "SMSin";
 
     @Override
     public IBinder onBind(Intent intent) {
@@ -55,13 +55,6 @@ public class PushService extends Service {
             }
             if (msg != null) {
                 writeLog("DELIVERED: " + msg + " : " + arg1.getStringExtra("number"), arg0);
-                SmsListener.sendPOST(
-                        getSharedPreferences("pref", 0).getString("urlPost", null),
-                        arg1.getStringExtra("number"),
-                        msg,
-                        "delivered",
-                        arg0,
-                        String.valueOf(System.currentTimeMillis()));
             }
         }
     };
@@ -88,7 +81,7 @@ public class PushService extends Service {
                     break;
             }
 
-            // Retry up to 3 times on failure (10s apart)
+            // Retry up to 3 times on failure (10s apart) via the same SIM
             if (msg != null && !msg.equals("success")) {
                 int retry = arg1.getIntExtra("retry", 0);
                 if (retry < 3) {
@@ -112,13 +105,6 @@ public class PushService extends Service {
 
             if (msg != null) {
                 writeLog("SENT: " + msg + " : " + arg1.getStringExtra("number"), arg0);
-                SmsListener.sendPOST(
-                        getSharedPreferences("pref", 0).getString("urlPost", null),
-                        arg1.getStringExtra("number"),
-                        msg,
-                        "sent",
-                        arg0,
-                        String.valueOf(System.currentTimeMillis()));
             }
         }
     };
@@ -144,10 +130,6 @@ public class PushService extends Service {
         LocalBroadcastManager.getInstance(context).sendBroadcast(i);
     }
 
-    /**
-     * Write a line to the in-RAM live log buffer and notify the UI.
-     * Also refreshes the configured buffer size from prefs.
-     */
     static public LogLine writeLog(String message, Context cx) {
         try {
             SharedPreferences sp = cx.getSharedPreferences("pref", 0);

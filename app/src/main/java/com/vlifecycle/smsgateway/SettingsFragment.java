@@ -25,20 +25,13 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.content.FileProvider;
 import androidx.fragment.app.Fragment;
 
 import com.vlifecycle.smsgateway.Utils.Fungsi;
-import com.vlifecycle.smsgateway.Utils.GatewayLogger;
 import com.vlifecycle.smsgateway.data.ActionLog;
 import com.vlifecycle.smsgateway.data.PrefixRule;
 import com.vlifecycle.smsgateway.core.AutoDeleteWorker;
-import com.vlifecycle.smsgateway.core.R2ExportWorker;
 
-import java.io.BufferedReader;
-import java.io.File;
-import java.io.FileReader;
-import java.io.IOException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -79,8 +72,7 @@ public class SettingsFragment extends Fragment {
         view.findViewById(R.id.btnMenuPrefixes).setOnClickListener(v -> openSubMenu("Allowed Prefixes", 1));
         view.findViewById(R.id.btnMenuAutoDelete).setOnClickListener(v -> openSubMenu("Auto-Delete", 2));
         view.findViewById(R.id.btnMenuD1Backup).setOnClickListener(v -> openSubMenu("D1 Backup", 3));
-        view.findViewById(R.id.btnMenuLiveLog).setOnClickListener(v -> openSubMenu("Live Log & R2", 4));
-        view.findViewById(R.id.btnMenuSystem).setOnClickListener(v -> openSubMenu("System", 5));
+        view.findViewById(R.id.btnMenuSystem).setOnClickListener(v -> openSubMenu("System", 4));
     }
 
     private void openSubMenu(String title, int menuId) {
@@ -92,8 +84,7 @@ public class SettingsFragment extends Fragment {
             case 1: setupPrefixesMenu(); break;
             case 2: setupAutoDeleteMenu(); break;
             case 3: setupD1BackupMenu(); break;
-            case 4: setupLiveLogMenu(); break;
-            case 5: setupSystemMenu(); break;
+            case 4: setupSystemMenu(); break;
         }
     }
 
@@ -107,7 +98,6 @@ public class SettingsFragment extends Fragment {
     private void setupPrefixesMenu() {
         Context ctx = requireContext();
 
-        // Universal filters
         LinearLayout filterSection = createSection(ctx, "Universal Filters (gate for routing)");
 
         Switch swCountry = new Switch(ctx);
@@ -148,11 +138,9 @@ public class SettingsFragment extends Fragment {
 
         containerSubMenuContent.addView(filterSection);
 
-        // Prefix rules list
         LinearLayout rulesSection = createSection(ctx, "Prefix Rules");
         Box<PrefixRule> ruleBox = ObjectBox.get().boxFor(PrefixRule.class);
 
-        // In-memory sort — avoids depending on the generated PrefixRule_ class
         List<PrefixRule> rules = ruleBox.getAll();
         rules.sort((a, b) -> {
             String pa = a.prefix == null ? "" : a.prefix;
@@ -284,25 +272,21 @@ public class SettingsFragment extends Fragment {
     private void setupAutoDeleteMenu() {
         Context ctx = requireContext();
 
-        // ---- Current saved state (used for dirty-detection) ----
         final boolean savedEnabled = sp.getBoolean("auto_delete_enabled", false);
         final String savedCap = String.valueOf(sp.getInt("auto_delete_message_cap", 10000));
         final String savedInterval = String.valueOf(sp.getInt("auto_delete_interval_hours", 24));
         final String savedStartTime = sp.getString("auto_delete_starting_time", "02:00");
 
-        // ---- Toggle ----
         Switch swEnabled = new Switch(ctx);
         swEnabled.setText("Enable auto-delete");
         swEnabled.setChecked(savedEnabled);
         containerSubMenuContent.addView(swEnabled);
 
-        // ---- Draft fields ----
         EditText etCap = addDraftField(containerSubMenuContent,
                 "Keep at most (messages)", "10000", savedCap);
         EditText etInterval = addDraftField(containerSubMenuContent,
                 "Run every (hours, 1–168)", "24", savedInterval);
 
-        // ---- Start time picker ----
         final String[] startTime = { savedStartTime };
         LinearLayout timeRow = new LinearLayout(ctx);
         timeRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -316,7 +300,6 @@ public class SettingsFragment extends Fragment {
         timeRow.addView(btnPickTime);
         containerSubMenuContent.addView(timeRow);
 
-        // ---- Single save button ----
         Button btnSave = new Button(ctx);
         btnSave.setText("Save & Reschedule");
         btnSave.setEnabled(false);
@@ -355,14 +338,12 @@ public class SettingsFragment extends Fragment {
             setupAutoDeleteMenu();
         });
 
-        // ---- Preview ----
         TextView preview = new TextView(ctx);
         preview.setText(buildSchedulePreview());
         preview.setPadding(0, 16, 0, 16);
         preview.setTextSize(13);
         containerSubMenuContent.addView(preview);
 
-        // ---- Status ----
         TextView status = new TextView(ctx);
         long last = sp.getLong("auto_delete_last_run_at", 0);
         int lastCount = sp.getInt("auto_delete_last_run_count", 0);
@@ -445,19 +426,16 @@ public class SettingsFragment extends Fragment {
     private void setupD1BackupMenu() {
         Context ctx = requireContext();
 
-        // ---- Current saved state ----
         final boolean savedEnabled = sp.getBoolean("d1_backup_enabled", false);
         final String savedUrl = sp.getString("d1_backup_url", "");
         final String savedSecret = sp.getString("d1_backup_secret", "");
         final String savedTimeout = String.valueOf(sp.getInt("d1_backup_timeout", 15));
 
-        // ---- Toggle ----
         Switch sw = new Switch(ctx);
         sw.setText("Enable D1 backup (every SMS)");
         sw.setChecked(savedEnabled);
         containerSubMenuContent.addView(sw);
 
-        // ---- Draft fields ----
         EditText etUrl = addDraftField(containerSubMenuContent,
                 "D1 Worker URL", "https://", savedUrl);
         EditText etSecret = addDraftField(containerSubMenuContent,
@@ -465,7 +443,6 @@ public class SettingsFragment extends Fragment {
         EditText etTimeout = addDraftField(containerSubMenuContent,
                 "Timeout (seconds)", "15", savedTimeout);
 
-        // ---- Single save button ----
         Button btnSave = new Button(ctx);
         btnSave.setText("Save D1 Backup Settings");
         btnSave.setEnabled(false);
@@ -535,102 +512,7 @@ public class SettingsFragment extends Fragment {
         }
     }
 
-    // ================= 4. Live Log & R2 =================
-
-    private void setupLiveLogMenu() {
-        Context ctx = requireContext();
-
-        // ---- Live log section (independent save) ----
-        addEditableField("Live log max entries", "live_stream_max", "100");
-
-        Switch swSuccess = new Switch(ctx);
-        swSuccess.setText("Log successful POSTs");
-        swSuccess.setChecked(sp.getBoolean("log_post_success", false));
-        swSuccess.setOnCheckedChangeListener((v, b) ->
-                sp.edit().putBoolean("log_post_success", b).apply());
-        containerSubMenuContent.addView(swSuccess);
-
-        // ---- R2 section ----
-        LinearLayout r2Section = createSection(ctx, "R2 Export");
-
-        final boolean savedEnabled = sp.getBoolean("r2_export_enabled", false);
-        final String savedUrl = sp.getString("r2_export_url", "");
-        final String savedSecret = sp.getString("r2_export_secret", "");
-        final String savedInterval = String.valueOf(sp.getInt("r2_export_interval_hours", 1));
-
-        Switch swR2 = new Switch(ctx);
-        swR2.setText("Enable R2 export");
-        swR2.setChecked(savedEnabled);
-        r2Section.addView(swR2);
-
-        EditText etUrl = addDraftField(r2Section,
-                "R2 Worker URL", "https://", savedUrl);
-        EditText etSecret = addDraftField(r2Section,
-                "Secret (X-Secret header)", "", savedSecret);
-        EditText etInterval = addDraftField(r2Section,
-                "Export every (hours)", "1", savedInterval);
-
-        // ---- Status ----
-        TextView status = new TextView(ctx);
-        long last = sp.getLong("r2_last_export_at", 0);
-        int count = sp.getInt("r2_last_export_count", 0);
-        String lastStr = last > 0
-                ? new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(new Date(last))
-                : "never";
-        status.setText("Last export: " + lastStr + " (" + count + " lines)");
-        status.setPadding(0, 8, 0, 8);
-        r2Section.addView(status);
-
-        // ---- Export Now (independent action) ----
-        Button btnExportNow = new Button(ctx);
-        btnExportNow.setText("Export Now");
-        btnExportNow.setOnClickListener(v -> {
-            R2ExportWorker.runNow(ctx);
-            Toast.makeText(ctx, "Export queued", Toast.LENGTH_SHORT).show();
-        });
-        r2Section.addView(btnExportNow);
-
-        // ---- Single save button ----
-        Button btnSaveR2 = new Button(ctx);
-        btnSaveR2.setText("Save & Reschedule R2");
-        btnSaveR2.setEnabled(false);
-        r2Section.addView(btnSaveR2);
-
-        final Runnable updateSaveState = () -> {
-            boolean enabled = swR2.isChecked();
-            boolean fieldsFilled = !etUrl.getText().toString().trim().isEmpty()
-                    && !etSecret.getText().toString().trim().isEmpty()
-                    && !etInterval.getText().toString().trim().isEmpty();
-            boolean dirty = enabled != savedEnabled
-                    || !etUrl.getText().toString().equals(savedUrl)
-                    || !etSecret.getText().toString().equals(savedSecret)
-                    || !etInterval.getText().toString().equals(savedInterval);
-            btnSaveR2.setEnabled(enabled && fieldsFilled && dirty);
-        };
-
-        watchForChanges(etUrl, updateSaveState);
-        watchForChanges(etSecret, updateSaveState);
-        watchForChanges(etInterval, updateSaveState);
-        swR2.setOnCheckedChangeListener((v, b) -> updateSaveState.run());
-        updateSaveState.run();
-
-        btnSaveR2.setOnClickListener(v -> {
-            sp.edit()
-                    .putBoolean("r2_export_enabled", true)
-                    .putString("r2_export_url", etUrl.getText().toString().trim())
-                    .putString("r2_export_secret", etSecret.getText().toString().trim())
-                    .putInt("r2_export_interval_hours", parseInput(etInterval, 1, 168))
-                    .apply();
-            R2ExportWorker.schedule(ctx);
-            Toast.makeText(ctx, "Saved & rescheduled", Toast.LENGTH_SHORT).show();
-            containerSubMenuContent.removeAllViews();
-            setupLiveLogMenu();
-        });
-
-        containerSubMenuContent.addView(r2Section);
-    }
-
-    // ================= 5. System =================
+    // ================= 4. System =================
 
     private void setupSystemMenu() {
         Context ctx = requireContext();
@@ -690,8 +572,46 @@ public class SettingsFragment extends Fragment {
 
         containerSubMenuContent.addView(rel);
 
-        // Logs
-        LinearLayout logs = createSection(ctx, "Logs");
+        // Live Log (folded in from the removed "Live Log & R2" submenu)
+        LinearLayout liveLog = createSection(ctx, "Live Log");
+
+        TextView liveLogLabel = new TextView(ctx);
+        liveLogLabel.setText("Live log max entries");
+        liveLogLabel.setTypeface(null, android.graphics.Typeface.BOLD);
+        liveLogLabel.setPadding(0, 10, 0, 4);
+        liveLog.addView(liveLogLabel);
+
+        EditText etMax = new EditText(ctx);
+        etMax.setHint("100");
+        Object existingMax = sp.getAll().get("live_stream_max");
+        if (existingMax != null) etMax.setText(String.valueOf(existingMax));
+        liveLog.addView(etMax);
+
+        Button btnSaveMax = new Button(ctx);
+        btnSaveMax.setText("Save");
+        btnSaveMax.setOnClickListener(v -> {
+            String val = etMax.getText().toString().trim();
+            try {
+                sp.edit().putInt("live_stream_max", Integer.parseInt(val)).apply();
+            } catch (Exception e) {
+                sp.edit().putString("live_stream_max", val).apply();
+            }
+            Toast.makeText(ctx, "Saved", Toast.LENGTH_SHORT).show();
+            logAction("Updated Live log max entries", val);
+        });
+        liveLog.addView(btnSaveMax);
+
+        Switch swSuccess = new Switch(ctx);
+        swSuccess.setText("Log successful POSTs");
+        swSuccess.setChecked(sp.getBoolean("log_post_success", false));
+        swSuccess.setOnCheckedChangeListener((v, b) ->
+                sp.edit().putBoolean("log_post_success", b).apply());
+        liveLog.addView(swSuccess);
+
+        containerSubMenuContent.addView(liveLog);
+
+        // Audit Log
+        LinearLayout logs = createSection(ctx, "Audit Log");
 
         Button auditView = new Button(ctx);
         auditView.setText("View Audit Log");
@@ -705,16 +625,6 @@ public class SettingsFragment extends Fragment {
             Toast.makeText(ctx, "Audit log cleared", Toast.LENGTH_SHORT).show();
         });
         logs.addView(auditClear);
-
-        Button sysView = new Button(ctx);
-        sysView.setText("View System Log");
-        sysView.setOnClickListener(v -> showSystemLogDialog());
-        logs.addView(sysView);
-
-        Button sysShare = new Button(ctx);
-        sysShare.setText("Share System Log");
-        sysShare.setOnClickListener(v -> shareSystemLogFile());
-        logs.addView(sysShare);
 
         containerSubMenuContent.addView(logs);
 
@@ -730,9 +640,8 @@ public class SettingsFragment extends Fragment {
     }
 
     private void showAuditLogDialog() {
-        // In-memory sort — avoids depending on the generated ActionLog_ class
         List<ActionLog> all = actionLogBox.getAll();
-        all.sort((a, b) -> Long.compare(b.time, a.time)); // newest first
+        all.sort((a, b) -> Long.compare(b.time, a.time));
         List<ActionLog> logs = all.size() > 100
                 ? new ArrayList<>(all.subList(0, 100))
                 : all;
@@ -752,76 +661,8 @@ public class SettingsFragment extends Fragment {
                 .show();
     }
 
-    private void showSystemLogDialog() {
-        File f = GatewayLogger.getLogFile(requireContext());
-        StringBuilder sb = new StringBuilder();
-        try (BufferedReader br = new BufferedReader(new FileReader(f))) {
-            String line;
-            while ((line = br.readLine()) != null) sb.append(line).append("\n");
-        } catch (IOException e) {
-            sb.append("Error reading log: ").append(e.getMessage());
-        }
-        new AlertDialog.Builder(requireContext())
-                .setTitle("System Log")
-                .setMessage(sb.toString())
-                .setPositiveButton("Close", null)
-                .show();
-    }
-
-    private void shareSystemLogFile() {
-        File f = GatewayLogger.getLogFile(requireContext());
-        if (!f.exists()) {
-            Toast.makeText(requireContext(), "Log file not found", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        Uri uri = FileProvider.getUriForFile(requireContext(),
-                requireContext().getPackageName() + ".fileprovider", f);
-        Intent i = new Intent(Intent.ACTION_SEND);
-        i.setType("text/plain");
-        i.putExtra(Intent.EXTRA_STREAM, uri);
-        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        startActivity(Intent.createChooser(i, "Share System Log"));
-    }
-
     // ================= Helpers =================
 
-    private void addEditableField(String label, String prefKey, String hint) {
-        addEditableField(containerSubMenuContent, label, prefKey, hint);
-    }
-
-    private void addEditableField(LinearLayout parent, String label, String prefKey, String hint) {
-        Context ctx = requireContext();
-        TextView tv = new TextView(ctx);
-        tv.setText(label);
-        tv.setTypeface(null, android.graphics.Typeface.BOLD);
-        tv.setPadding(0, 10, 0, 4);
-        parent.addView(tv);
-
-        EditText et = new EditText(ctx);
-        et.setHint(hint);
-        Object existing = sp.getAll().get(prefKey);
-        if (existing != null) et.setText(String.valueOf(existing));
-        parent.addView(et);
-
-        Button btnSave = new Button(ctx);
-        btnSave.setText("Save");
-        btnSave.setOnClickListener(v -> {
-            String val = et.getText().toString().trim();
-            SharedPreferences.Editor editor = sp.edit();
-            // Try to save as int when possible, else as string
-            try {
-                editor.putInt(prefKey, Integer.parseInt(val));
-            } catch (Exception e) {
-                editor.putString(prefKey, val);
-            }
-            editor.apply();
-            Toast.makeText(ctx, "Saved", Toast.LENGTH_SHORT).show();
-            logAction("Updated " + label, val);
-        });
-        parent.addView(btnSave);
-    }
-
-    /** Adds a field whose value stays in the UI until its owning settings group is saved. */
     private EditText addDraftField(LinearLayout parent, String label, String hint, String value) {
         Context ctx = requireContext();
         TextView tv = new TextView(ctx);

@@ -10,7 +10,6 @@ import android.content.SharedPreferences;
 import com.vlifecycle.smsgateway.Utils.GatewayLogger;
 import com.vlifecycle.smsgateway.core.AutoDeleteWorker;
 import com.vlifecycle.smsgateway.core.HeartbeatReceiver;
-import com.vlifecycle.smsgateway.core.R2ExportWorker;
 
 import java.util.UUID;
 
@@ -33,7 +32,7 @@ public class Aplikasi extends Application {
         }
 
         // Legacy `secret` retained only to avoid breaking old prefs; no longer used
-        // for any auth. Can be removed in a future migration.
+        // for any auth.
         secret = sp.getString("secret", null);
         if (secret == null) {
             secret = UUID.randomUUID().toString();
@@ -42,9 +41,8 @@ public class Aplikasi extends Application {
 
         scheduleHeartbeat();
 
-        // Schedule both background workers based on current settings
+        // Auto-Delete worker (R2 export worker removed)
         AutoDeleteWorker.schedule(this);
-        R2ExportWorker.schedule(this);
     }
 
     private void scheduleHeartbeat() {

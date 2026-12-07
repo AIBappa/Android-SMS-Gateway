@@ -6,7 +6,7 @@ android {
     buildToolsVersion "35.0.0"
     namespace "com.vlifecycle.smsgateway"
     defaultConfig {
-        applicationId "com.takobana.smsgateway"
+        applicationId "com.vlifecycle.smsgateway"
         minSdkVersion 21
         targetSdkVersion 35
         versionCode 5

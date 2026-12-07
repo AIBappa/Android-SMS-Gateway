@@ -8,7 +8,6 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
 
-        <!-- Main Settings List -->
         <LinearLayout
             android:id="@+id/layoutMainSettings"
             android:layout_width="match_parent"
@@ -43,12 +42,6 @@
                 android:text="D1 Backup" />
 
             <Button
-                android:id="@+id/btnMenuLiveLog"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Live Log &amp; R2" />
-
-            <Button
                 android:id="@+id/btnMenuSystem"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -56,7 +49,6 @@
 
         </LinearLayout>
 
-        <!-- Sub Menu Container -->
         <LinearLayout
             android:id="@+id/layoutSubMenu"
             android:layout_width="match_parent"
