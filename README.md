@@ -4,7 +4,7 @@ Turn an Android device into a one-way SMS forwarder. Receives SMS on the phone a
 
 ## How it works
 
-**Receiving flow**
+### Receiving flow
 
 1. The app receives an incoming SMS.
 2. It applies the universal filters (optional) — country-code allow-list and body-length allow-list. Alphanumeric senders (shortcodes) bypass the country filter.
@@ -20,7 +20,7 @@ Turn an Android device into a one-way SMS forwarder. Receives SMS on the phone a
 ## How to use
 
 - Download APK from the releases page or build from source.
-- Build the app with Android Studio (Gradle). No Firebase setup is required.
+- Build the app with Android Studio (Gradle). No Firebase setup is required. Local build command is PS>./gradlew clean assembleDebug
 - Installation from local laptop to mobile via USB cable is possible. Connect USB cable and ensure developer options on mobile are enabled.
 - `Android-SMS-Gateway\app\build\outputs\apk\debug> adb install app-debug.apk` (use `adb devices` to check mobile is visible before running this command)
 - Configure your prefix rules and (optionally) D1 backup in the app Settings.
