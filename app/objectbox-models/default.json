@@ -70,9 +70,43 @@
         }
       ],
       "relations": []
+    },
+    {
+      "id": "3:1270862891589044903",
+      "lastPropertyId": "5:4640155214931455274",
+      "name": "PrefixRule",
+      "properties": [
+        {
+          "id": "1:8820898708725151333",
+          "name": "id",
+          "type": 6,
+          "flags": 1
+        },
+        {
+          "id": "2:3071839700866791126",
+          "name": "prefix",
+          "type": 9
+        },
+        {
+          "id": "3:5285469163924927221",
+          "name": "webhookUrl",
+          "type": 9
+        },
+        {
+          "id": "4:5547863296420640064",
+          "name": "secret",
+          "type": 9
+        },
+        {
+          "id": "5:4640155214931455274",
+          "name": "enabled",
+          "type": 1
+        }
+      ],
+      "relations": []
     }
   ],
-  "lastEntityId": "2:2924878531021520614",
+  "lastEntityId": "3:1270862891589044903",
   "lastIndexId": "0:0",
   "lastRelationId": "0:0",
   "lastSequenceId": "0:0",

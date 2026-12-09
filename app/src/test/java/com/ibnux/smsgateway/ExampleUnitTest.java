@@ -1,4 +1,4 @@
-package com.ibnux.smsgateway;
+package com.vlifecycle.smsgateway;
 
 import static org.junit.Assert.assertEquals;
 

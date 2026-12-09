@@ -1,5 +1,5 @@
 Issue list from coderabbit_review
-In `@app/src/main/java/com/ibnux/smsgateway/Utils/SecurityUtil.java` around lines
+In `@app/src/main/java/com/vlifecycle/smsgateway/Utils/SecurityUtil.java` around lines
 57 - 59, The saveKey method (and the similar methods at lines 82-84 that store
 AES/HMAC keys) currently persist raw Base64 key strings into ordinary
 SharedPreferences; instead, change persistence to keystore-backed storage by
@@ -12,7 +12,7 @@ APIs (or switch to EncryptedSharedPreferences) and ensure you use unique aliases
 (e.g., "transport_aes_key" / "transport_hmac_key") and handle KeyStore
 initialization and error paths.
 
-In `@app/src/main/java/com/ibnux/smsgateway/layanan/PostQueueManager.java` around
+In `@app/src/main/java/com/vlifecycle/smsgateway/core/PostQueueManager.java` around
 lines 59 - 64, In PostQueueManager, the OutputStream/BufferedWriter pair used to
 write the request body can leak if write/flush throws; update the code that
 calls conn.getOutputStream(), creates new BufferedWriter(new
@@ -22,7 +22,7 @@ StandardCharsets.UTF_8 for the writer), remove the manual
 writer.close()/os.close(), and ensure the write/flush happens inside the try
 block so cleanup is guaranteed even on exception.
 
-In `@app/src/main/java/com/ibnux/smsgateway/layanan/PostQueueManager.java` around
+In `@app/src/main/java/com/vlifecycle/smsgateway/core/PostQueueManager.java` around
 lines 30 - 33, PostQueueManager applies timeouts directly, so a timeout value of
 0 results in infinite read/connect timeouts and can block the single-thread
 executor; change the timeout calculation before calling conn.setReadTimeout and
@@ -32,7 +32,7 @@ use a defined DEFAULT_TIMEOUT_SECONDS, then use timeoutMs in
 conn.setReadTimeout(timeoutMs) and conn.setConnectTimeout(timeoutMs) to prevent
 infinite blocking.
 
-In `@app/src/main/java/com/ibnux/smsgateway/layanan/PostQueueManager.java`:
+In `@app/src/main/java/com/vlifecycle/smsgateway/core/PostQueueManager.java`:
 - Around line 43-56: When HMAC signing is enabled in PostQueueManager, the code
 currently only logs failures but continues to send the request; change the flow
 so that if SecurityUtil.getHmacKey(context) returns null/empty or
@@ -43,7 +43,7 @@ exit (e.g., return false or throw a checked/appropriate exception) immediately
 after the log lines for "HMAC_KEY_MISSING" and "HMAC_SIGN_FAILED" so the request
 is not sent when signing cannot be applied.
 
-In `@app/src/main/java/com/ibnux/smsgateway/layanan/WebSocketService.java`:
+In `@app/src/main/java/com/vlifecycle/smsgateway/core/WebSocketService.java`:
 - Around line 56-70: The onStartCommand currently calls connect() on every start
 intent which can create duplicate sockets; modify onStartCommand to check the
 current connection state before calling connect(): use the service's existing

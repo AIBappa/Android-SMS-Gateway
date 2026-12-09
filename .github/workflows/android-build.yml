@@ -2,7 +2,7 @@ name: Android CI Build
 
 on:
   push:
-    branches: [ master, UI_Layout_Update ]
+    branches: [ master, UI_Layout_Update, Prod_1]
   pull_request:
     branches: [ master ]
 
